@@ -7,7 +7,7 @@ import { OmieSync } from "@/components/omie-sync";
 import { usePlanning } from "@/lib/planning";
 import { IncomeTaxPanel } from "@/components/income-tax-panel";
 import { useCurrentUser } from "@/lib/auth";
-import { byId, useUnits } from "@/lib/catalog";
+import { byId, useLucroReal, useUnits } from "@/lib/catalog";
 import {
   companyResults,
   plannedCosts,
@@ -52,7 +52,18 @@ export const Route = createFileRoute("/_authenticated/plano")({
   component: PlanoPage,
 });
 
-function Big({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
+function Big({
+  label,
+  value,
+  bad,
+  hint,
+}: {
+  label: string;
+  value: string;
+  bad?: boolean;
+  /** O que o número quer dizer, em uma linha. */
+  hint?: string;
+}) {
   return (
     <div className="rounded-md border border-border bg-card p-3">
       <div className="text-xs text-muted-foreground">{label}</div>
@@ -61,6 +72,7 @@ function Big({ label, value, bad }: { label: string; value: string; bad?: boolea
       >
         {value}
       </div>
+      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
 }
@@ -77,6 +89,7 @@ function PlanoPage() {
   const { data: customShares } = useSupportShares(scenarioId, !!user?.isFinanceiro);
   const setUnitStatus = useSetUnitStatus();
   const m = useGuardrailMutations(scenarioId);
+  const lucroReal = useLucroReal();
   const [busy, setBusy] = useState(false);
   const [confirmLoad, setConfirmLoad] = useState(false);
   const [bulkAdjust, setBulkAdjust] = useState(false);
@@ -206,16 +219,28 @@ function PlanoPage() {
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Big label="Resultado alvo" value={fmtBRL(target)} />
         <Big
-          label="Resultado se todos cumprirem"
-          value={fmtBRL(compromisso)}
-          bad={compromisso < target}
+          label="Resultado com o que já foi lançado"
+          value={fmtBRL(lancado)}
+          hint="Receita lançada − impostos e comissões − custos lançados."
         />
         <Big
-          label="Diferença para o alvo"
-          value={fmtBRL(compromisso - target)}
-          bad={compromisso < target}
+          label={lancado < target ? "Falta para o alvo" : "Acima do alvo"}
+          value={fmtBRL(Math.abs(target - lancado))}
+          bad={lancado < target}
+          hint={
+            lancado < target
+              ? "Quanto o resultado lançado ainda precisa subir para chegar ao alvo."
+              : "O resultado lançado já passa do alvo."
+          }
         />
-        <Big label="Resultado com o que já foi lançado" value={fmtBRL(lancado)} />
+        <Big
+          label="Resultado se as metas forem cumpridas"
+          value={fmtBRL(compromisso)}
+          bad={compromisso < target}
+          hint={`Cada unidade de negócio fatura a receita-compromisso e todas gastam até o limite: ${fmtBRL(
+            Math.abs(compromisso - target),
+          )} ${compromisso < target ? "abaixo" : "acima"} do alvo.`}
+        />
       </section>
 
       <p className="text-sm text-muted-foreground">
@@ -267,14 +292,21 @@ function PlanoPage() {
                   </td>
                   <td className="px-3 py-1.5 text-right">
                     {g.kind === "negocio" ? (
-                      <NumberCell
-                        label={`Receita-compromisso de ${name}`}
-                        value={t?.floor_amount != null ? Number(t.floor_amount) : null}
-                        placeholder={fmtBRL(g.floorSuggested ?? 0)}
-                        className="w-32 placeholder:text-foreground"
-                        disabled={locked}
-                        onSave={(v) => void m.saveUnit(g.unitId, { floor_amount: v })}
-                      />
+                      <>
+                        <NumberCell
+                          label={`Receita-compromisso de ${name}`}
+                          value={t?.floor_amount != null ? Number(t.floor_amount) : null}
+                          placeholder={fmtBRL(g.floorSuggested ?? 0)}
+                          className="w-32 placeholder:text-foreground"
+                          disabled={locked}
+                          onSave={(v) => void m.saveUnit(g.unitId, { floor_amount: v })}
+                        />
+                        {g.floorNet != null && (
+                          <div className="mt-0.5 whitespace-nowrap text-xs text-muted-foreground">
+                            {fmtBRL(g.floorNet)} sem impostos e comissões ({fmtPct(g.variableRate)})
+                          </div>
+                        )}
+                      </>
                     ) : (
                       "—"
                     )}
@@ -504,7 +536,7 @@ function PlanoPage() {
           {showDre ? "Esconder a DRE da empresa" : "Ver a DRE da empresa"}
         </Button>
         {showDre && <DreTable unitIds={activeIds} title="CUPOLA" />}
-        {showDre && isFin && <IncomeTaxPanel />}
+        {showDre && isFin && lucroReal && <IncomeTaxPanel />}
       </div>
 
       {bulkAdjust && versionId && (

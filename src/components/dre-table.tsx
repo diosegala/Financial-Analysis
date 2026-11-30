@@ -39,12 +39,14 @@ export function DreTable({
           <thead>
             <tr className="border-b border-border bg-muted/50 text-left">
               <th className="sticky left-0 z-10 min-w-64 bg-muted px-3 py-2 font-medium">Linha</th>
+              <th className="min-w-28 border-r border-border px-3 py-2 text-right font-medium">
+                Total do ano
+              </th>
               {MONTHS.map((m) => (
                 <th key={m} className="min-w-24 px-2 py-2 text-right font-medium">
                   {m}
                 </th>
               ))}
-              <th className="px-3 py-2 text-right font-medium">Total</th>
             </tr>
           </thead>
           <tbody>
@@ -70,7 +72,8 @@ export function DreTable({
                       >
                         {lineLabel(line)}
                       </td>
-                      {[...MONTHS.keys(), 12].map((i) => {
+                      {/* O total do ano primeiro, depois os meses. */}
+                      {[12, ...MONTHS.keys()].map((i) => {
                         const month = i === 12 ? 0 : i + 1;
                         const v = dreValue(values, line.id, month);
                         return (
@@ -78,7 +81,7 @@ export function DreTable({
                             key={i}
                             className={`px-2 py-1.5 text-right font-mono tabular-nums ${
                               signed && v < 0 ? "text-destructive" : ""
-                            } ${month === 0 ? "font-semibold" : ""}`}
+                            } ${month === 0 ? "border-r border-border font-semibold" : ""}`}
                           >
                             {fmtLine(line, v)}
                           </td>
