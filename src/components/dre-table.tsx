@@ -19,8 +19,15 @@ export function DreTable({
 }) {
   const { versionId, scenarioId } = usePlanning();
   const { data: lines } = useDreLines();
-  const { data: values, isLoading } = useDreReport(versionId, scenarioId, unitIds);
+  const { data: values, isLoading, error } = useDreReport(versionId, scenarioId, unitIds);
   const active = (lines ?? []).filter((l) => l.active);
+  if (error)
+    return (
+      <p className="text-sm text-destructive">
+        Não foi possível carregar a DRE. Tente de novo em instantes; se continuar, avise o
+        financeiro.
+      </p>
+    );
   if (isLoading || !values) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   return (
     <div className="space-y-2">

@@ -15,7 +15,16 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ClipboardList, Eye, LayoutDashboard, LineChart, LogOut, Settings } from "lucide-react";
+import {
+  ClipboardList,
+  Eye,
+  LayoutDashboard,
+  LineChart,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+} from "lucide-react";
 
 interface NavItem {
   to: string;
@@ -42,6 +51,7 @@ const NAV_ITEMS: (NavItem & { also?: string[] })[] = [
 ];
 
 const VIEW_KEY = "ver.como.diretor";
+const MENU_KEY = "menu.recolhido";
 
 /** Why the user cannot enter values in this unit/version right now (null = can edit). */
 function lockReasonFor(
@@ -74,6 +84,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       return false; // sem armazenamento: começa no modo normal
     }
   });
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(MENU_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggleMenu() {
+    setCollapsed(!collapsed);
+    try {
+      localStorage.setItem(MENU_KEY, collapsed ? "0" : "1");
+    } catch {
+      // sem armazenamento: vale só nesta tela
+    }
+  }
   const directorView = asDirector && !!user?.isFinanceiro;
   const planningPage = pathname.startsWith("/planejamento");
   const unitPage = planningPage || pathname.startsWith("/acompanhamento");
@@ -163,10 +188,37 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <PlanningProvider value={planning}>
       <div className="flex min-h-screen">
-        <aside className="flex w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-          <div className="border-b border-sidebar-border px-5 py-4">
-            <img src="/brand/cupola-branca.png" alt="CUPOLA" className="h-7 w-auto" />
-            <div className="mt-1 text-xs text-sidebar-foreground/60">Planejamento financeiro</div>
+        <aside
+          className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] ${
+            collapsed ? "w-14" : "w-56"
+          }`}
+        >
+          <div
+            className={`flex items-start border-b border-sidebar-border py-4 ${
+              collapsed ? "justify-center px-2" : "justify-between px-5"
+            }`}
+          >
+            {!collapsed && (
+              <div>
+                <img src="/brand/cupola-branca.png" alt="CUPOLA" className="h-7 w-auto" />
+                <div className="mt-1 text-xs text-sidebar-foreground/60">
+                  Planejamento financeiro
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={toggleMenu}
+              title={collapsed ? "Abrir o menu" : "Recolher o menu"}
+              aria-label={collapsed ? "Abrir o menu" : "Recolher o menu"}
+              className="rounded-md p-1 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
           </div>
           <nav className="flex-1 space-y-0.5 p-2">
             {NAV_ITEMS.filter((item) =>
@@ -184,30 +236,44 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.to}
                   to={item.to}
                   search={(prev: Record<string, unknown>) => prev}
-                  className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  className={`flex items-center gap-2.5 rounded-md py-2 text-sm font-medium transition-colors ${
+                    collapsed ? "justify-center px-0" : "px-3"
+                  } ${
                     active
                       ? "bg-sidebar-accent text-sidebar-accent-foreground"
                       : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50"
                   }`}
                 >
-                  <item.icon className="h-4 w-4" />
-                  {item.label}
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && item.label}
                 </Link>
               );
             })}
           </nav>
-          <div className="border-t border-sidebar-border p-3">
-            <div className="truncate px-1 text-sm font-medium text-sidebar-foreground">
-              {user?.fullName}
-            </div>
-            <div className="truncate px-1 text-xs text-sidebar-foreground/60">{user?.email}</div>
+          <div className={`border-t border-sidebar-border ${collapsed ? "p-2" : "p-3"}`}>
+            {!collapsed && (
+              <>
+                <div className="truncate px-1 text-sm font-medium text-sidebar-foreground">
+                  {user?.fullName}
+                </div>
+                <div className="truncate px-1 text-xs text-sidebar-foreground/60">
+                  {user?.email}
+                </div>
+              </>
+            )}
             <Button
               variant="ghost"
               size="sm"
-              className="mt-2 w-full justify-start gap-2 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              title={collapsed ? "Sair" : undefined}
+              aria-label="Sair"
+              className={`w-full gap-2 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${
+                collapsed ? "justify-center px-0" : "mt-2 justify-start"
+              }`}
               onClick={handleSignOut}
             >
-              <LogOut className="h-4 w-4" /> Sair
+              <LogOut className="h-4 w-4" /> {!collapsed && "Sair"}
             </Button>
           </div>
         </aside>
