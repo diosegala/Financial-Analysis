@@ -216,8 +216,9 @@ function PlanoPage() {
       </section>
 
       <p className="text-sm text-muted-foreground">
-        Os campos de receita-compromisso e de limite vêm calculados. Para fixar outro valor em uma
-        unidade, clique no campo e digite. Vazio, vale o cálculo.
+        Resultado = receita lançada − impostos e comissões − custos lançados. Os campos de
+        receita-compromisso e de limite vêm calculados. Para fixar outro valor em uma unidade,
+        clique no campo e digite. Vazio, vale o cálculo.
       </p>
       <div className="overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full border-collapse text-sm">
@@ -226,6 +227,7 @@ function PlanoPage() {
               <th className="px-3 py-2 font-medium">Unidade</th>
               <th className="px-3 py-2 text-right font-medium">Receita-compromisso</th>
               <th className="px-3 py-2 text-right font-medium">Receita lançada</th>
+              <th className="px-3 py-2 text-right font-medium">Impostos e comissões</th>
               <th className="px-3 py-2 text-right font-medium">Limite de despesas</th>
               <th className="px-3 py-2 text-right font-medium">Limite de folha</th>
               <th className="px-3 py-2 text-right font-medium">Custos lançados</th>
@@ -276,6 +278,9 @@ function PlanoPage() {
                   </td>
                   <td className="px-3 py-1.5 text-right font-mono tabular-nums">
                     {fmtBRL(g.plannedRevenue)}
+                  </td>
+                  <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                    {fmtBRL(g.plannedVariable)}
                   </td>
                   <td className="px-3 py-1.5 text-right">
                     <NumberCell
@@ -371,6 +376,9 @@ function PlanoPage() {
                   {fmtBRL(sumBy((g) => g.plannedRevenue))}
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                  {fmtBRL(sumBy((g) => g.plannedVariable))}
+                </td>
+                <td className="px-3 py-1.5 text-right font-mono tabular-nums">
                   {fmtBRL(sumBy((g) => g.expenseLimit))}
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums">
@@ -391,7 +399,7 @@ function PlanoPage() {
             )}
             {list.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={11} className="px-3 py-8 text-center text-muted-foreground">
                   Clique em Calcular com o realizado de 2026 para começar.
                 </td>
               </tr>
