@@ -1,7 +1,7 @@
 -- Planilha de Educação: a leitura troca os lançamentos do produto, a receita dela não recebe as regras de imposto,
--- taxas e impostos entram como dedução, e com a versão travada só a previsão muda.
+-- os impostos entram como dedução, as taxas como despesa do produto, e com a versão travada só a previsão muda.
 BEGIN;
-SELECT plan(13);
+SELECT plan(14);
 
 CREATE TEMP TABLE ids (k TEXT PRIMARY KEY, id UUID);
 INSERT INTO ids VALUES
@@ -50,10 +50,13 @@ SELECT is((SELECT count(*)::INT FROM plan_lines WHERE sheet_tab_id IS NOT NULL),
 SELECT is((SELECT count(*)::INT FROM plan_lines WHERE account_id = pg_temp.id('custo') AND sheet_tab_id IS NULL), 0,
   'O lançamento manual do produto sai');
 SELECT is(pg_temp.split('receita') - (SELECT rec FROM antes), 1500::NUMERIC, 'Receita da planilha entra na receita');
-SELECT is(pg_temp.split('variavel') - (SELECT var FROM antes), 225::NUMERIC,
-  'Só as taxas e os impostos da planilha: as regras do app não incidem nessa receita');
-SELECT is(pg_temp.split('despesa') - (SELECT desp FROM antes), 400 - 999::NUMERIC,
-  'Custos do produto entram como despesa, no lugar do lançamento manual');
+SELECT is(pg_temp.split('variavel') - (SELECT var FROM antes), 195::NUMERIC,
+  'Só os impostos da planilha: as regras do app não incidem nessa receita');
+SELECT is(pg_temp.split('despesa') - (SELECT desp FROM antes), 400 + 30 - 999::NUMERIC,
+  'Custos e taxas do produto entram como despesa, no lugar do lançamento manual');
+SELECT is((SELECT row(account_id = pg_temp.id('custo'), origin)::TEXT FROM plan_lines
+           WHERE sheet_tab_id IS NOT NULL AND description LIKE '%Taxas%'), row(true, 'planilha')::TEXT,
+  'Taxas sobre ROB: despesa do produto, na conta de custo dele, à vista na grade');
 SELECT is((SELECT description FROM plan_lines WHERE sheet_tab_id IS NOT NULL AND account_id = pg_temp.id('rec')
            AND description LIKE '%Ingressos'), 'GPL · Ingressos', 'A linha leva o produto e o bloco');
 

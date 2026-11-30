@@ -818,13 +818,6 @@ function EduSheetTab() {
               options: (versions ?? []).map((v) => ({ value: v.id, label: v.name })),
             },
             {
-              key: "fee_account_id",
-              label: "Conta das taxas",
-              type: "select",
-              options: opts(deductionAccounts),
-              hint: "Taxas sobre ROB (cartão, plataforma), na linha de impostos sobre a receita.",
-            },
-            {
               key: "tax_account_id",
               label: "Conta dos impostos",
               type: "select",
