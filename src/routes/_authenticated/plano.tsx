@@ -109,6 +109,9 @@ function PlanoPage() {
   };
   const sumBy = (fn: (g: (typeof list)[number]) => number) => list.reduce((a, g) => a + fn(g), 0);
   const supportTotal = (allocation ?? []).reduce((t, x) => t + x.cost, 0);
+  // Dividido pela receita, o apoio sobre a receita é igual em todas as unidades: vira uma frase, não uma coluna.
+  const byRevenue = allocation?.[0]?.basis === "receita";
+  const businessRevenue = sumBy((g) => (g.kind === "negocio" ? g.plannedRevenue : 0));
   const cutOf = (kind: string) =>
     list
       .filter((g) => (kind === "negocio" ? g.kind === "negocio" : g.kind !== "negocio"))
@@ -414,6 +417,9 @@ function PlanoPage() {
           <p className="text-sm text-muted-foreground">
             As áreas de apoio custam {fmtBRL(supportTotal)} no plano, divididos{" "}
             {SUPPORT_BASIS_LABELS[allocation?.[0]?.basis ?? "igual"]}.
+            {byRevenue &&
+              businessRevenue > 0 &&
+              ` Pela receita, cada unidade paga ${fmtPct(supportTotal / businessRevenue)} da própria receita para as áreas de apoio.`}
             {isFin &&
               " Digite o percentual em Critério para mudar a divisão; vazio em todas volta para o cálculo pela receita."}
           </p>
@@ -428,7 +434,9 @@ function PlanoPage() {
                 <th className="px-3 py-2 text-right font-medium">Parte do apoio</th>
                 <th className="px-3 py-2 text-right font-medium">Apoio rateado</th>
                 <th className="px-3 py-2 text-right font-medium">Resultado após apoio</th>
-                <th className="px-3 py-2 text-right font-medium">Apoio / receita</th>
+                {!byRevenue && (
+                  <th className="px-3 py-2 text-right font-medium">Apoio / receita</th>
+                )}
                 {isFin && <th className="px-3 py-2 text-right font-medium">Critério (%)</th>}
               </tr>
             </thead>
@@ -459,9 +467,11 @@ function PlanoPage() {
                       >
                         {fmtBRL(after)}
                       </td>
-                      <td className="px-3 py-1.5 text-right font-mono tabular-nums">
-                        {g.plannedRevenue ? fmtPct((a?.cost ?? 0) / g.plannedRevenue) : "—"}
-                      </td>
+                      {!byRevenue && (
+                        <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                          {g.plannedRevenue ? fmtPct((a?.cost ?? 0) / g.plannedRevenue) : "—"}
+                        </td>
+                      )}
                       {isFin && (
                         <td className="px-3 py-1.5 text-right">
                           <NumberCell
