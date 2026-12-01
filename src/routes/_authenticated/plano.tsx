@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { Database, Lock, Unlock } from "lucide-react";
+import { Database, FileText, Lock, Unlock } from "lucide-react";
 import { pageHead } from "@/lib/head";
 import { BulkAdjustDialog } from "@/components/bulk-adjust";
 import { OmieSync } from "@/components/omie-sync";
@@ -238,6 +238,11 @@ function PlanoPage() {
                 onClick={() => setBulkAdjust(true)}
               >
                 Reajuste em lote
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <Link to="/relatorio" search={(prev: Record<string, unknown>) => prev}>
+                  <FileText className="h-4 w-4" /> Relatório do plano
+                </Link>
               </Button>
               <Button
                 size="sm"

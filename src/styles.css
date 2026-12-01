@@ -164,3 +164,151 @@
   line-height: 1.45;
   letter-spacing: 0;
 }
+
+/* Relatório do plano: sempre nas cores claras da marca, mesmo com o tema escuro ligado. */
+.relatorio {
+  color-scheme: light;
+  --primary: #b0f90a;
+  --primary-foreground: #0f1114;
+  --background: #faf7f1;
+  --foreground: #0f1114;
+  --card: #ffffff;
+  --card-foreground: #0f1114;
+  --border: #e4dfd4;
+  --muted: #f5f2eb;
+  --muted-foreground: #3a3f47;
+  --destructive: #d92d20;
+}
+
+/*
+ * Versão de impressão (PDF) do relatório, gerada pelo navegador.
+ * Capa grafite de página inteira; páginas internas claras com cabeçalho e rodapé numerado.
+ */
+@page {
+  size: A4;
+  margin: 18mm 14mm 20mm;
+  @top-right {
+    content: "Plano financeiro CUPOLA";
+    font-family: "Funnel Display", Arial, sans-serif;
+    font-size: 8pt;
+    color: #6b7078;
+  }
+  @bottom-left {
+    content: "CUPOLA";
+    font-family: "Funnel Display", Arial, sans-serif;
+    font-size: 8pt;
+    color: #6b7078;
+  }
+  @bottom-right {
+    content: counter(page);
+    font-family: "Funnel Display", Arial, sans-serif;
+    font-size: 8pt;
+    color: #6b7078;
+  }
+}
+
+@page :first {
+  margin: 0;
+  @top-right {
+    content: none;
+  }
+  @bottom-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .relatorio * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-hidden {
+    display: none !important;
+  }
+
+  .relatorio-capa {
+    break-after: page;
+  }
+  .relatorio-capa > div {
+    min-height: 297mm;
+    max-width: none !important;
+    justify-content: space-between;
+    padding: 20mm 18mm 24mm !important;
+  }
+  .relatorio-capa .capa-logo {
+    height: 10mm !important;
+  }
+  .relatorio-capa .capa-simbolo {
+    display: block !important;
+    width: 70mm;
+    align-self: flex-end;
+  }
+  .relatorio-capa h1 {
+    font-size: 30pt !important;
+  }
+
+  .relatorio-conteudo {
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 8mm !important;
+  }
+  .destaques {
+    margin-top: 0 !important;
+  }
+  .relatorio .destaques,
+  .relatorio .grid.lg\:grid-cols-4 {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 3mm !important;
+  }
+  .relatorio .grid.md\:grid-cols-2 {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .relatorio .destaque {
+    padding: 4mm !important;
+  }
+  .relatorio .destaque .titulo-marca {
+    font-size: 13pt !important;
+  }
+  .destaque,
+  .achado,
+  .prioridade,
+  .tabela-relatorio tr {
+    break-inside: avoid;
+  }
+  .tabela-relatorio {
+    font-size: 8.5pt !important;
+  }
+  .tabela-relatorio td,
+  .tabela-relatorio th {
+    padding: 1.6mm 2mm !important;
+  }
+  .secao-unidade {
+    break-before: page;
+  }
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Número e título da seção ficam juntos e seguem com o começo do conteúdo. */
+  .secao-relatorio {
+    display: block;
+  }
+  .secao-relatorio > * + * {
+    margin-top: 5mm;
+  }
+  .cabecalho-secao {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+}

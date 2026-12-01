@@ -185,6 +185,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // O relatório impresso ocupa a tela inteira: sem menu nem topo, mas com a mesma versão e cenário.
+  if (pathname.startsWith("/relatorio"))
+    return <PlanningProvider value={planning}>{children}</PlanningProvider>;
+
   return (
     <PlanningProvider value={planning}>
       <div className="flex min-h-screen">
