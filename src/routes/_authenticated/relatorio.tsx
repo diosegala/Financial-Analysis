@@ -1,9 +1,10 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { ArrowLeft, Download } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Download, Sparkles } from "lucide-react";
 import { pageHead } from "@/lib/head";
 import { useCurrentUser } from "@/lib/auth";
 import { byId, useDreLines, useUnits } from "@/lib/catalog";
-import { useAccountCompare } from "@/lib/compare";
+import { useAccountCompare, useAnalysis, useCompareMutations, type Analysis } from "@/lib/compare";
 import { fmtLine, lineLabel, dreValue, useDreReport } from "@/lib/dre";
 import { fmtBRL, fmtPct } from "@/lib/format";
 import {
@@ -24,6 +25,7 @@ import {
   Cabecalho,
   CapaRelatorio,
   Destaque,
+  ItemNumerado,
   dataPorExtenso,
   tabelaClasse,
 } from "@/components/report/report-ui";
@@ -54,6 +56,7 @@ function RelatorioPage() {
   const { data: guardrails } = useGuardrails(scenarioId);
   const { data: submissions } = useSubmissions(versionId);
   const { data: allocation } = useSupportAllocation(scenarioId);
+  const { data: analysis } = useAnalysis(versionId, null);
 
   if (!isLoading && user && !user.isFinanceiro) return <Navigate to="/plano" />;
   if (!guardrails || !units || !settings)
@@ -272,6 +275,12 @@ function RelatorioPage() {
             </div>
           )}
         </section>
+
+        {analysis ? (
+          <LeituraPlano numero={++secao} leitura={analysis.content} em={analysis.at} />
+        ) : (
+          <GerarLeitura />
+        )}
 
         {business.map((u) => (
           <UnidadeSecao
@@ -555,5 +564,87 @@ function TopTabela({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Botão que pede a leitura ao Claude. Demora alguns segundos e tem custo: só roda no clique. */
+function BotaoLeitura({ refazer }: { refazer: boolean }) {
+  const { versionId, scenarioId } = usePlanning();
+  const { analyze } = useCompareMutations();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      size="sm"
+      variant={refazer ? "outline" : "default"}
+      className="print-hidden gap-1.5 justify-self-start"
+      disabled={busy || !versionId || !scenarioId}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await analyze(versionId!, scenarioId!, null);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Sparkles className="h-4 w-4" />
+      {busy
+        ? "Lendo o plano… (cerca de 1 minuto)"
+        : refazer
+          ? "Gerar a leitura de novo"
+          : "Gerar a leitura do plano"}
+    </Button>
+  );
+}
+
+/** Sem leitura gravada: só um convite na tela, que não sai no PDF. */
+function GerarLeitura() {
+  return (
+    <section className="print-hidden grid gap-3 rounded-2xl border border-dashed border-border bg-card p-6">
+      <h2 className="titulo-marca text-[18px]">Leitura do plano</h2>
+      <p className="max-w-3xl text-[15px] leading-[1.6] text-[#3a3f47]">
+        O Claude lê os números do plano (receita, custos, limites, DRE e o peso do apoio) e aponta
+        os gargalos, onde ajustar e como o ano tende a fechar. A leitura fica gravada e entra neste
+        relatório.
+      </p>
+      <BotaoLeitura refazer={false} />
+    </section>
+  );
+}
+
+/** A leitura do Claude: resumo, gargalos, onde ajustar e como o ano tende a fechar. */
+function LeituraPlano({ numero, leitura, em }: { numero: number; leitura: Analysis; em: string }) {
+  return (
+    <section className="secao-relatorio grid gap-5">
+      <Cabecalho numero={numero} titulo="Leitura do plano" />
+      <p className="max-w-3xl text-[17px] leading-[1.65]">{leitura.resumo}</p>
+      {leitura.gargalos.length > 0 && (
+        <div className="grid gap-3">
+          <h3 className="text-[15px] font-bold">Gargalos</h3>
+          {leitura.gargalos.map((g, i) => (
+            <ItemNumerado key={g.titulo} ordem={i + 1} titulo={g.titulo}>
+              {g.explicacao}
+            </ItemNumerado>
+          ))}
+        </div>
+      )}
+      {leitura.ajustes.length > 0 && (
+        <div className="grid gap-3">
+          <h3 className="text-[15px] font-bold">Caminhos para resolver</h3>
+          {leitura.ajustes.map((a, i) => (
+            <ItemNumerado key={a.titulo} ordem={i + 1} titulo={a.titulo}>
+              {a.explicacao}
+            </ItemNumerado>
+          ))}
+        </div>
+      )}
+      {leitura.previsao && <Achado titulo="Como o ano tende a fechar">{leitura.previsao}</Achado>}
+      <p className="text-[13px] leading-[1.55] text-[#6b7078]">
+        Análise automática do Claude, gerada em {new Date(em).toLocaleString("pt-BR")}. Usa só os
+        números do plano e não conhece os motivos das mudanças: é um ponto de partida para a
+        conversa, não uma decisão.
+      </p>
+      <BotaoLeitura refazer />
+    </section>
   );
 }
