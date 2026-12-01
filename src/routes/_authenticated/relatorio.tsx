@@ -1,10 +1,11 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Download, Sparkles } from "lucide-react";
 import { pageHead } from "@/lib/head";
 import { useCurrentUser } from "@/lib/auth";
 import { byId, useDreLines, useUnits } from "@/lib/catalog";
-import { useAccountCompare, useAnalysis, useCompareMutations, type Analysis } from "@/lib/compare";
+import { callAi, useAccountCompare, useAnalysis, type Analysis } from "@/lib/compare";
 import { fmtLine, lineLabel, dreValue, useDreReport } from "@/lib/dre";
 import { fmtBRL, fmtPct } from "@/lib/format";
 import {
@@ -570,30 +571,51 @@ function TopTabela({
 /** Botão que pede a leitura ao Claude. Demora alguns segundos e tem custo: só roda no clique. */
 function BotaoLeitura({ refazer }: { refazer: boolean }) {
   const { versionId, scenarioId } = usePlanning();
-  const { analyze } = useCompareMutations();
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [segundos, setSegundos] = useState<number | null>(null);
   return (
-    <Button
-      size="sm"
-      variant={refazer ? "outline" : "default"}
-      className="print-hidden gap-1.5 justify-self-start"
-      disabled={busy || !versionId || !scenarioId}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          await analyze(versionId!, scenarioId!, null);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <Sparkles className="h-4 w-4" />
-      {busy
-        ? "Lendo o plano… (cerca de 1 minuto)"
-        : refazer
-          ? "Gerar a leitura de novo"
-          : "Gerar a leitura do plano"}
-    </Button>
+    <div className="print-hidden grid justify-items-start gap-2">
+      <Button
+        size="sm"
+        variant={refazer ? "outline" : "default"}
+        className="gap-1.5"
+        disabled={busy || !versionId || !scenarioId}
+        onClick={async () => {
+          setBusy(true);
+          setErro(null);
+          const inicio = Date.now();
+          try {
+            const message = await callAi({
+              version_id: versionId,
+              scenario_id: scenarioId,
+              unit_id: null,
+            });
+            setSegundos(Math.round((Date.now() - inicio) / 1000));
+            if (message) setErro(message);
+            else await queryClient.invalidateQueries({ queryKey: ["dre_analyses"] });
+          } catch (e) {
+            setSegundos(Math.round((Date.now() - inicio) / 1000));
+            setErro((e as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Sparkles className="h-4 w-4" />
+        {busy
+          ? "Lendo o plano… (cerca de 1 minuto)"
+          : refazer
+            ? "Gerar a leitura de novo"
+            : "Gerar a leitura do plano"}
+      </Button>
+      {erro && (
+        <p className="max-w-3xl text-[13px] text-destructive">
+          A leitura não foi gerada{segundos !== null ? ` (depois de ${segundos} s)` : ""}: {erro}
+        </p>
+      )}
+    </div>
   );
 }
 
