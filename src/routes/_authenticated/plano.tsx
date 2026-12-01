@@ -115,6 +115,26 @@ function Big({
   );
 }
 
+/** Receita lançada contra a receita-compromisso, no mesmo formato da situação dos custos. */
+function RevenueVsFloor({ planned, floor }: { planned: number; floor: number | null }) {
+  if (floor === null) return null;
+  if (planned === 0) return <span className="text-muted-foreground">A preencher</span>;
+  const diff = Math.round(planned - floor);
+  if (diff === 0) return <span className="text-muted-foreground">no compromisso</span>;
+  const title = floor
+    ? `${fmtPct(Math.abs(diff) / floor)} ${diff > 0 ? "acima" : "abaixo"} da receita-compromisso`
+    : undefined;
+  return diff > 0 ? (
+    <span className="font-medium text-emerald-700 dark:text-emerald-400" title={title}>
+      {fmtBRL(diff)} acima
+    </span>
+  ) : (
+    <span className="font-medium text-destructive" title={title}>
+      {fmtBRL(-diff)} abaixo
+    </span>
+  );
+}
+
 function PlanoPage() {
   const { versionId, scenarioId, version } = usePlanning();
   const { data: user, isLoading } = useCurrentUser();
@@ -313,7 +333,7 @@ function PlanoPage() {
               <Th info="Receita que a unidade de negócio se compromete a faturar em 2027. Vem do realizado de 2026 no Omie (meses fechados mais a projeção dos que faltam), com o reajuste. Embaixo, o que sobra dela depois de impostos e comissões. Clique para digitar outro valor.">
                 Receita-compromisso
               </Th>
-              <Th info="Soma da receita que a unidade lançou no Planejamento para 2027.">
+              <Th info="Soma da receita que a unidade lançou no Planejamento para 2027. Embaixo, quanto ela está acima ou abaixo da receita-compromisso.">
                 Receita lançada
               </Th>
               <Th info="Carga tributária sobre a receita lançada mais as comissões e repasses lançados.">
@@ -388,8 +408,13 @@ function PlanoPage() {
                       "—"
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">
-                    {fmtBRL(g.plannedRevenue)}
+                  <td className="whitespace-nowrap px-2 py-1.5 text-right">
+                    <div className="font-mono tabular-nums">{fmtBRL(g.plannedRevenue)}</div>
+                    {g.kind === "negocio" && (
+                      <div className="text-xs">
+                        <RevenueVsFloor planned={g.plannedRevenue} floor={g.floor} />
+                      </div>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">
                     {fmtBRL(g.plannedVariable)}
@@ -483,8 +508,19 @@ function PlanoPage() {
                 <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">
                   {fmtBRL(sumBy((g) => g.floor ?? 0))}
                 </td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">
-                  {fmtBRL(sumBy((g) => g.plannedRevenue))}
+                <td className="whitespace-nowrap px-2 py-1.5 text-right">
+                  <div className="font-mono tabular-nums">
+                    {fmtBRL(sumBy((g) => g.plannedRevenue))}
+                  </div>
+                  <div
+                    className="text-xs"
+                    title="Receita lançada das unidades de negócio contra a soma das receitas-compromisso."
+                  >
+                    <RevenueVsFloor
+                      planned={businessRevenue}
+                      floor={sumBy((g) => (g.kind === "negocio" ? (g.floor ?? 0) : 0))}
+                    />
+                  </div>
                 </td>
                 <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">
                   {fmtBRL(sumBy((g) => g.plannedVariable))}
