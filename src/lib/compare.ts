@@ -148,7 +148,10 @@ export async function callAi(body: Record<string, unknown>): Promise<string | nu
   const detail = response
     ? ((await response.json().catch(() => null)) as { error?: string } | null)?.error
     : null;
-  return detail ?? "Não foi possível falar com a análise por IA.";
+  if (detail) return detail;
+  // 546 é o limite de tempo da função no Supabase: a análise demorou mais do que ele permite.
+  if (response?.status === 546) return "A análise passou do tempo limite do servidor (código 546).";
+  return `Não foi possível falar com a análise por IA${response ? ` (código ${response.status})` : `: ${error.message}`}.`;
 }
 
 export function useCompareMutations() {
