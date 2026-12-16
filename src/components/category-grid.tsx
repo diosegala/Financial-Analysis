@@ -4,6 +4,7 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
+  Download,
   MoreHorizontal,
   Plus,
   Trash2,
@@ -21,6 +22,8 @@ import {
   useUnitReference,
 } from "@/lib/guardrails";
 import { MONTHS, fmtBRL, parseNum } from "@/lib/format";
+import { downloadText } from "@/lib/dre";
+import { categoryGridCsv } from "@/lib/plan-export";
 import {
   monthRange,
   spreadYear,
@@ -147,7 +150,7 @@ export function CategoryGrid({
   /** Comissões e repasses (contas de custo variável): só o financeiro lança, sem limite. */
   variable?: boolean;
 }) {
-  const { versionId, unitId, scenarioId, canEdit: planCanEdit, year } = usePlanning();
+  const { versionId, unitId, unit, scenarioId, canEdit: planCanEdit, year } = usePlanning();
   const { data: allLines, isLoading } = usePlanLines(versionId, unitId, kind);
   const { data: accounts } = useAccounts();
   // Despesas e comissões dividem as contas de despesa: cada grade fica com as suas.
@@ -420,6 +423,16 @@ export function CategoryGrid({
   const totalPlanned = sum(totals) + (payrollRow ? guard.plannedPayroll : 0);
   const totalRef = sum(allRows.map((r) => r.refTotal)) + (payrollRow ? guard.basePayroll : 0);
 
+  /** Receitas da unidade como a tela mostra (clientes, 12 meses e total), em CSV que o Excel abre direto. */
+  function exportCsv() {
+    const name = unit?.name ?? "unidade";
+    const csv = categoryGridCsv(
+      rows.map((r) => ({ name: r.name, months: r.months, lines: r.lines, merged: !!r.accounts })),
+      name,
+    );
+    downloadText(`receitas-${name.toLowerCase().replace(/\s+/g, "-")}-${year ?? ""}.csv`, csv);
+  }
+
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   return (
     <div className="space-y-3">
@@ -444,6 +457,17 @@ export function CategoryGrid({
         {canEdit && emptyPlan && (
           <Button size="sm" onClick={() => void loadReference(versionId!, unitId!)}>
             Trazer todas as despesas de {baseYear}
+          </Button>
+        )}
+        {kind === "receita" && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1.5"
+            disabled={rows.length === 0}
+            onClick={exportCsv}
+          >
+            <Download className="h-4 w-4" /> Exportar para Excel
           </Button>
         )}
         {canEdit && (
