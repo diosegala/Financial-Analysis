@@ -35,6 +35,7 @@ import {
   type ProductFormat,
 } from "@/lib/products";
 import { downloadText } from "@/lib/dre";
+import { csvNum, csvText } from "@/lib/plan-export";
 import { RevenuePasteDialog } from "@/components/revenue-paste-dialog";
 import { PortfolioDialog } from "@/components/portfolio-dialog";
 import { norm } from "@/lib/products-import";
@@ -241,8 +242,8 @@ export function PlanGrid({ kind, emptyText, event = null }: PlanGridProps) {
   const visible = grouped ? groups.flatMap((g) => (isOpen(g) ? g.lines : [])) : rows;
 
   function exportCsv() {
-    const num = (v: number) => v.toFixed(2).replace(".", ",");
-    const q = (t: string | null | undefined) => `"${(t ?? "").replace(/"/g, '""')}"`;
+    const num = csvNum;
+    const q = csvText;
     const header = [
       "Descrição",
       "Produto",
